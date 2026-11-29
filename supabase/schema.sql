@@ -67,8 +67,8 @@ create policy "admin" on public.jg_akun for all to authenticated using(public.jg
 
 -- penyimpanan berkas & SK (privat): berkas/{npsn}/... dan sk/{npsn}/...
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
-values('jouguru','jouguru',false,5242880,array['application/pdf','image/jpeg','image/png'])
-on conflict (id) do update set public=false,file_size_limit=5242880,allowed_mime_types=excluded.allowed_mime_types;
+values('jouguru','jouguru',false,20971520,array['application/pdf','image/jpeg','image/png'])
+on conflict (id) do update set public=false,file_size_limit=20971520,allowed_mime_types=excluded.allowed_mime_types;
 drop policy if exists "jg_baca" on storage.objects;
 drop policy if exists "jg_unggah" on storage.objects;
 drop policy if exists "jg_hapus" on storage.objects;
