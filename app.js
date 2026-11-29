@@ -139,7 +139,7 @@ async function mulai(){
  $('#fh').innerHTML=ic('head')+'<a href="#bantuan" style="color:#fff;text-decoration:none">Pusat Bantuan</a>';$('#ft').innerHTML=ic('phone')+esc(S.set.telepon||'(0921) 312345');
  if(!location.hash||location.hash=='#')location.hash='home';else route();
 }
-function drawNav(k,nb){S.nb=nb;const[k0,t0]=String(k||'').split('/');$('#nav').innerHTML=NAV.map(([key,l,i])=>`<a href="#${key}" class="${k0==key?'on':''}" data-k="${key}" ${k0==key?'aria-current=page':''}>${ic(i)}<span>${l}</span>${nb[key]?`<span class=nb>${nb[key]}</span>`:''}${ic('chev','ch'+(J[key]&&k0==key?' op':''))}</a>${J[key]&&k0==key?`<div class=sub>${TABJ.map(([t,tl],n)=>`<a href="#${key}/${t}" class="${(t0||'usulan')==t?'on':''}">${n+1}. ${tl}</a>`).join('')}</div>`:''}`).join('')+`<a href="#" id=out>${ic('out')}<span>Keluar</span></a>`;
+function drawNav(k,nb){S.nb=nb;const k0=String(k||'').split('/')[0];$('#nav').innerHTML=NAV.map(([key,l,i])=>`<a href="#${key}" class="${k0==key?'on':''}" data-k="${key}" ${k0==key?'aria-current=page':''}>${ic(i)}<span>${l}</span>${nb[key]?`<span class=nb>${nb[key]}</span>`:''}${ic('chev','ch')}</a>`).join('')+`<a href="#" id=out>${ic('out')}<span>Keluar</span></a>`;
  $('#out').onclick=e=>{e.preventDefault();keluar()};$$('#nav a[href^="#"]:not(#out)').forEach(a=>a.onclick=()=>{if(!a.dataset.k||!J[a.dataset.k])document.body.classList.remove('nav')});$$('#nav .sub a').forEach(a=>a.onclick=()=>document.body.classList.remove('nav'))}
 // hitungan: notifikasi belum dibaca & usulan yang perlu perhatian
 async function hitung(){const us=await db.list('jg_usulan').catch(()=>[]),nb={};JK.forEach(k=>{const n=us.filter(u=>u.jenis==J[k].n&&(isA()?['Diajukan','Diverifikasi','Diproses'].includes(u.status):u.status=='Perlu Perbaikan')).length;if(n)nb[k]=n});
@@ -154,7 +154,7 @@ async function route(){
  charts.forEach(c=>c.destroy());charts=[];
  const[k,arg]=decodeURIComponent(location.hash.slice(1)||'home').split('/');
  const{nb}=await hitung().catch(()=>({nb:{}}));const bn=$('#bell em');if(bn){bn.hidden=!nb.notifikasi;bn.textContent=nb.notifikasi||''}
- drawNav(J[k]?k+'/'+(arg||'usulan'):k,nb);
+ drawNav(k,nb);
  document.title=(J[k]?J[k].t:TT[k]||'Dashboard')+' · JOUGURU';
  $('#main').innerHTML='<div class="card empty" style="margin-top:18px">Memuat…</div>';
  const V={home:viewHome,pelaporan:viewLapor,pegawai:viewPegawai,agenda:viewAgenda,bantuan:viewBantuan,pengaturan:viewAtur,download:viewDownload,notifikasi:viewNotif,informasi:viewInfo,usulan:viewUsulan};
@@ -184,7 +184,7 @@ async function viewHome(){
  <section class=card><div class=ch><h3>${ic('agenda')}Agenda Mendatang</h3><a href="#agenda">Lihat Semua ${ic('chev')}</a></div>${agn.map(agItem).join('')||'<p class=muted>Belum ada agenda mendatang.</p>'}</section>
  ${isA()?'':`<section class=card><div class=ch><h3>${ic('sekolah')}Sekolah Anda</h3></div><p><b>${esc(S.sekolah)}</b></p><p class=muted>NPSN ${esc(S.npsn)}</p><p style="margin-top:8px">${n(us,aktif)} usulan sedang berjalan · ${n(us,x=>x.status=='SK Terbit')} SK terbit</p></section>`}
  </div></div>`;
- $('#gokgb').onclick=()=>location.hash=isA()?'kgb/usulan':'kgb/tambah';
+ $('#gokgb').onclick=()=>location.hash='kgb/baru';
  $$('[data-go]').forEach(b=>b.onclick=()=>location.hash=b.dataset.go);$$('[data-href]').forEach(b=>b.onclick=()=>location.hash=b.dataset.href);
  calW($('#cal'),ag);
  const gp=()=>grafik(us,+$('#gp').value);$('#gp').onchange=gp;gp();
@@ -199,123 +199,113 @@ function calW(el,ag,on){let d=new Date();d.setDate(1);const dr=()=>{const y=d.ge
  el.innerHTML=`<div class=calh><button class=cp aria-label="Bulan sebelumnya">${ic('left')}</button><b>${BLN[m]} ${y}</b><button class=cn aria-label="Bulan berikutnya">${ic('chev')}</button></div><table class=cal><thead><tr>${['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
  $('.cp',el).onclick=()=>{d.setMonth(d.getMonth()-1);dr()};$('.cn',el).onclick=()=>{d.setMonth(d.getMonth()+1);dr()};if(on)$$('td[data-d]',el).forEach(t=>t.onclick=()=>on(t.dataset.d))};dr()}
 
-// ---------- halaman per jenis: 1 Tambah Usulan · 2 Usulan Perorangan · 3 Upload Berkas · 4 SK Terbit ----------
-const TABJ=[['tambah','Tambah Usulan','plus','Input nama pegawai yang diusulkan'],['usulan','Usulan Perorangan','users','Lengkapi data & pantau status'],['berkas','Upload Berkas','up','Satu PDF gabungan per orang'],['sk','SK Terbit','down','Unduh SK yang sudah terbit']];
+// ---------- halaman per jenis usulan: satu daftar + satu formulir lengkap ----------
 const REQ={kgb:['status_kep','tmt_baru'],pangkat:['jenis_kp','pangkat_lama','pangkat_baru'],pensiun:['jenis_pensiun','tmt_pensiun'],cuti:['jenis_cuti','mulai','selesai'],mutasi:['tujuan']};
 const kurangData=(k,d={})=>[...REQ[k].filter(f=>!d[f]),...(k=='cuti'&&d.jenis_cuti=='Cuti Karena Alasan Penting'&&!d.alasan_penting?['alasan_penting']:[])].map(f=>(J[k].f.find(x=>x[0]==f)||[f,f])[1]);
 const gabOf=(bk,id)=>bk.filter(b=>b.usulan_id==id&&b.syarat==GAB).sort((a,b)=>a.created_at<b.created_at?1:-1)[0];
 const bisaUbah=u=>isA()?u.status=='Draf':['Draf','Perlu Perbaikan'].includes(u.status);
 const cutiDekat=(k,d)=>k=='cuti'&&d.jenis_cuti=='Cuti Tahunan'&&d.mulai&&(new Date(d.mulai+'T00:00:00')-new Date(ymd(new Date())+'T00:00:00'))/864e5<7;
-const cekAju=(u,bk)=>{const k=JN[u.jenis],d=u.detail||{},kd=kurangData(k,d);return kd.length?'Lengkapi data usulan: '+kd.join(', ')+'.':!gabOf(bk,u.id)?'Unggah dulu PDF gabungan berkas persyaratan.':cutiDekat(k,d)?'Cuti tahunan diajukan paling lambat 7 hari sebelum tanggal mulai cuti. Ubah tanggal mulai cuti.':''};
-// langkah berikutnya untuk satu usulan: [teks, aksi, gaya]
-const langkah=(u,bk)=>{const k=JN[u.jenis],d=u.detail||{};
- if(bisaUbah(u)){if(kurangData(k,d).length)return['Lengkapi data','edit','warn'];if(!gabOf(bk,u.id))return['Unggah PDF','up',''];if(cutiDekat(k,d))return['Ubah tanggal cuti','edit','warn'];return[u.status=='Perlu Perbaikan'?'Ajukan ulang':'Ajukan','aju','ok']}
- if(u.status=='SK Terbit')return['Download SK','sk','ok'];
- if(isA())return u.status=='Diajukan'?['Verifikasi','open','']:['Diverifikasi','Diproses'].includes(u.status)?['Unggah SK','open','']:u.status=='Perlu Perbaikan'?['Menunggu perbaikan sekolah','','']:u.status=='Draf'?['Menunggu sekolah','','']:['Ditolak','',''];
- return u.status=='Ditolak'?['Ditolak · lihat catatan','open','']:['Menunggu Cabang Dinas','',''];};
+const cekAju=(u,bk)=>{const k=JN[u.jenis],d=u.detail||{},kd=kurangData(k,d);return kd.length?'Lengkapi data usulan: '+kd.join(', ')+'.':!gabOf(bk,u.id)?'Unggah dulu PDF gabungan berkas persyaratan.':cutiDekat(k,d)?'Cuti tahunan diajukan paling lambat 7 hari sebelum tanggal mulai cuti.':''};
 const isiPDF=(k,d)=>`<ol class=isi>${SY(k,d).map(s=>`<li>${esc(s.n)}${s.w?' <span class=req>*</span>':` <span class=muted>(${esc(s.ket||'jika ada')})</span>`}</li>`).join('')}</ol>`;
 async function unggahGab(u,f,bk){const er=fileOk(f,true);if(er)throw new Error(er);const old=bk.filter(b=>b.usulan_id==u.id&&b.syarat==GAB),p=`berkas/${u.npsn}/${u.id}/${Date.now()}-${aman(f.name)}`;
- toast('Mengunggah '+f.name+' ('+ukuran(f.size)+')…');await stor.up(p,f);await db.save('jg_berkas',{usulan_id:u.id,npsn:u.npsn,syarat:GAB,nama_file:f.name,path:p,ukuran:f.size});
+ await stor.up(p,f);await db.save('jg_berkas',{usulan_id:u.id,npsn:u.npsn,syarat:GAB,nama_file:f.name,path:p,ukuran:f.size});
  for(const o of old){await db.del('jg_berkas',o.id).catch(()=>{});await stor.rm(o.path).catch(()=>{})}}
-function pilihPDF(cb){const i=document.createElement('input');i.type='file';i.accept='.pdf,application/pdf';i.onchange=()=>i.files[0]&&cb(i.files[0]);i.click()}
 async function ajukan(u,bk){const er=cekAju(u,bk);if(er)return toast(er);const g=gabOf(bk,u.id);
- modal(`${mh('Ajukan Usulan '+esc(u.jenis))}<p>Usulan atas nama <b>${esc(u.nama)}</b> akan dikirim ke Cabang Dinas beserta berkas <b>${esc(g.nama_file)}</b> (${ukuran(g.ukuran||0)}).</p><p class=muted style="margin-top:6px">Setelah diajukan, data dan berkas tidak bisa diubah kecuali diminta perbaikan.</p>
- <label style="display:flex;gap:10px;align-items:flex-start;font-weight:500;margin-top:14px"><input type=checkbox id=okc style="width:20px;min-height:20px;margin-top:2px">Saya sudah memastikan PDF gabungan berisi semua berkas wajib sesuai urutan daftar persyaratan.</label>
- <div class=mf><button class=ghost onclick="close_()">Batal</button><button class=ok id=okb disabled>${ic('send')}${u.status=='Perlu Perbaikan'?'Ajukan Ulang':'Ajukan ke Cabang Dinas'}</button></div>`,'560px');
+ modal(`${mh('Ajukan Usulan '+esc(u.jenis))}<p>Usulan atas nama <b>${esc(u.nama)}</b> akan dikirim ke Cabang Dinas beserta berkas <b>${esc(g.nama_file)}</b> (${ukuran(g.ukuran||0)}).</p>
+ <label class=cek><input type=checkbox id=okc>Saya sudah memastikan PDF berisi semua berkas wajib sesuai urutan persyaratan.</label>
+ <div class=mf><button class=ghost onclick="close_()">Batal</button><button class=ok id=okb disabled>${ic('send')}${u.status=='Perlu Perbaikan'?'Ajukan Ulang':'Ajukan'}</button></div>`,'540px');
  $('#okc').onchange=e=>$('#okb').disabled=!e.target.checked;
  $('#okb').onclick=async()=>{$('#okb').disabled=true;try{const r=await db.save('jg_usulan',{id:u.id,status:'Diajukan'});await riwayat(r,'Diajukan',u.status=='Perlu Perbaikan'?'Diajukan ulang setelah perbaikan':'Usulan diajukan ke Cabang Dinas');close_();toast('Usulan berhasil diajukan.');route()}catch(x){toast(x.message);$('#okb').disabled=false}}}
-// jalankan aksi langkah berikutnya
-function aksi(a,u,bk,k){if(a=='edit')return formUsulan(k,u);if(a=='up')return pilihPDF(async f=>{try{await unggahGab(u,f,bk);toast('PDF gabungan terunggah untuk '+u.nama+'.');route()}catch(x){toast(x.message)}});if(a=='aju')return ajukan(u,bk);if(a=='sk')return stor.open(u.sk_path,u.sk_nama);location.hash='usulan/'+u.id}
-const GR=[['','Semua',()=>true],['Draf','Draf',u=>u.status=='Draf'],['Perlu Perbaikan','Perlu Perbaikan',u=>u.status=='Perlu Perbaikan'],['proses','Diajukan/Diproses',u=>['Diajukan','Diverifikasi','Diproses'].includes(u.status)],['SK Terbit','SK Terbit',u=>u.status=='SK Terbit'],['Ditolak','Ditolak',u=>u.status=='Ditolak']];
-async function viewJenis(k,tab){const j=J[k];tab=TABJ.some(t=>t[0]==tab)?tab:'usulan';
- const[us,bk]=await Promise.all([db.list('jg_usulan'),db.list('jg_berkas')]),all=us.filter(u=>u.jenis==j.n);let q='',fg=tab=='usulan'&&!isA()&&all.some(u=>u.status=='Perlu Perbaikan')?'Perlu Perbaikan':'',fk='';
- const sk=all.filter(u=>u.status=='SK Terbit'),blm=all.filter(u=>bisaUbah(u)&&!gabOf(bk,u.id)).length,tind=all.filter(u=>langkah(u,bk)[1]&&langkah(u,bk)[1]!='sk'&&langkah(u,bk)[1]!='open'||isA()&&langkah(u,bk)[1]=='open'&&u.status!='Ditolak').length;
- const cnt={tambah:'',usulan:all.length?`${all.length} usulan${tind?` · ${tind} perlu tindakan`:''}`:'Belum ada',berkas:isA()?`${all.filter(u=>gabOf(bk,u.id)).length} PDF masuk`:blm?`${blm} belum unggah`:'Semua lengkap',sk:sk.length?`${sk.length} SK`:'Belum ada'};
- $('#main').innerHTML=`<section class=jh style="--jc:${j.c}"><span class=jhi>${ic(j.ic)}</span><div class=jht><h2>${esc(j.t)}</h2><p>${esc(j.d)}</p></div>${tab=='tambah'?'':`<a class="btn jha" href="#${k}/tambah">${ic('plus')}Tambah Usulan</a>`}</section>
- <nav class=stp aria-label="Langkah ${esc(j.n)}">${TABJ.map(([t,l,i,ds],n)=>`<a href="#${k}/${t}" class="${t==tab?'on':''}" ${t==tab?'aria-current=page':''}><span class=sn>${n+1}</span><span class=st2><b>${l}</b><small>${ds}</small>${cnt[t]?`<em>${cnt[t]}</em>`:''}</span></a>`).join('')}</nav>
- <div id=jc></div>`;
- const jc=$('#jc');if(tab=='tambah')return viewTambah(k,jc,all);
- const thS=isA()?'<th>Asal Usulan</th>':'',tdS=u=>isA()?`<td>${u.npsn==CD?`<span class=cdb>${ic('sekolah')}Cabang Dinas</span>`:esc(sekNama(u.npsn))}</td>`:'',cari=u=>(!fk||u.npsn==fk)&&(!q||[u.nama,u.nip,u.no_sk,sekNama(u.npsn)].join(' ').toLowerCase().includes(q));
- const nmCell=u=>`<td><b>${esc(u.nama)}</b><br><small class=muted>${esc(u.nip||'NIP belum diisi')}</small></td>`;
- jc.innerHTML=`<div class=card>${tab=='berkas'?`<div class=note style="margin:0 0 14px">${isA()?'PDF gabungan yang diunggah sekolah untuk setiap usulan. Buka usulan untuk memverifikasi.':`${ic('info')} Gabungkan (merge) semua berkas persyaratan menjadi <b>satu file PDF</b> sesuai urutan daftar di bawah, maksimal <b>20 MB</b>, lalu tekan <b>Unggah PDF</b> pada nama yang sesuai.`}</div>`:''}
- ${tab=='usulan'?`<div class=chips role=group aria-label="Saring status">${GR.map(([v,l,f])=>{const n=all.filter(f).length;return`<button class="chip2 ${fg==v?'on':''}" data-g="${v}">${l} <em>${n}</em></button>`}).join('')}</div>`:''}
- <div class=bar><input type=search id=q placeholder="Cari nama, NIP${isA()?', sekolah':''}${tab=='sk'?', nomor SK':''}…" aria-label="Cari">${isA()?`<select id=fk aria-label="Filter asal usulan">${unitOpt('','Semua sekolah & Cabang Dinas')}</select>`:''}${tab=='usulan'?`<button class="ghost sm" id=ex>${ic('down')}Ekspor CSV</button>`:''}</div>
- <div class=tw id=tb></div></div>
- ${tab=='sk'?'':`<details class="card syb" ${tab=='berkas'?'open':''}><summary>${ic('clip')}<b>Persyaratan Berkas ${esc(j.n)}</b><span class=muted>urutan isi PDF gabungan</span></summary>${syaratHTML(k)}</details>`}`;
- const dr=()=>{const f=(GR.find(g=>g[0]==fg)||GR[0])[2],src=tab=='sk'?sk:tab=='berkas'?[...all].sort((a,b)=>(bisaUbah(b)&&!gabOf(bk,b.id))-(bisaUbah(a)&&!gabOf(bk,a.id))):all,r=src.filter(u=>cari(u)&&(tab!='usulan'||f(u)));let h='';
-  const btnL=u=>{const[t,a,g]=langkah(u,bk);return a?`<button class="sm ${g}" data-a="${a}" data-id="${u.id}">${t}</button>`:`<span class=muted style="font-size:13px">${t}</span>`};
-  if(tab=='usulan')h=`<table class=t><thead><tr><th>Nama / NIP</th>${thS}<th>Status</th><th>Langkah berikutnya</th><th></th></tr></thead><tbody>${r.map(u=>`<tr>${nmCell(u)}${tdS(u)}<td>${bd(u.status)}<br><small class=muted>${u.diajukan_at?'Diajukan '+tgl(u.diajukan_at):'Dibuat '+tgl(u.created_at)}</small></td><td>${btnL(u)}</td><td class=a><a class="btn ghost sm" href="#usulan/${u.id}">${ic('eye')}Buka</a></td></tr>`).join('')}</tbody></table>`;
-  if(tab=='berkas')h=`<table class=t><thead><tr><th>Nama / NIP</th>${thS}<th>Status</th><th>PDF Gabungan</th><th></th></tr></thead><tbody>${r.map(u=>{const g=gabOf(bk,u.id),ed=bisaUbah(u),[t,a]=langkah(u,bk);return`<tr>${nmCell(u)}${tdS(u)}<td>${bd(u.status)}</td><td>${g?`<b style="font-size:13px;word-break:break-all">${ic('file')} ${esc(g.nama_file)}</b><br><small class=muted>${ukuran(g.ukuran||0)} · ${tgl(g.created_at)}</small>`:ed?'<span class=req>Belum diunggah</span>':'<span class=muted>Tidak ada</span>'}</td><td class=a>${g?`<button class="ghost sm" data-v="${g.id}">${ic('eye')}Lihat</button> `:''}${ed?`<button class=sm data-a=up data-id="${u.id}">${ic('up')}${g?'Ganti PDF':'Unggah PDF'}</button> `:''}${ed&&g&&a=='aju'?`<button class="ok sm" data-a=aju data-id="${u.id}">${ic('send')}${t}</button> `:''}<a class="btn ghost sm" href="#usulan/${u.id}" aria-label="Buka ${esc(u.nama)}">${ic('chev')}</a></td></tr>`}).join('')}</tbody></table>`;
-  if(tab=='sk')h=`<table class=t><thead><tr><th>Nama / NIP</th>${thS}<th>Nomor SK</th><th>Tanggal SK</th><th></th></tr></thead><tbody>${r.map(u=>`<tr>${nmCell(u)}${tdS(u)}<td>${esc(u.no_sk||'-')}</td><td>${tgl(u.tgl_sk)}</td><td class=a><button class="ok sm" data-a=sk data-id="${u.id}">${ic('down')}Download SK</button> <a class="btn ghost sm" href="#usulan/${u.id}" aria-label="Buka ${esc(u.nama)}">${ic('chev')}</a></td></tr>`).join('')}</tbody></table>`;
-  const kosong=!src.length?(tab=='sk'?`Belum ada SK ${esc(j.n)} yang terbit.`:`Belum ada usulan ${esc(j.n)}.<br><br><a class=btn href="#${k}/tambah">${ic('plus')}Tambah Usulan</a>`):'Tidak ada usulan yang cocok.';
-  $('#tb').innerHTML=r.length?h:`<div class=empty>${kosong}</div>`;
+const GR=[['','Semua',()=>true],['Draf','Draf',u=>u.status=='Draf'],['Perlu Perbaikan','Perlu Perbaikan',u=>u.status=='Perlu Perbaikan'],['proses','Diproses',u=>['Diajukan','Diverifikasi','Diproses'].includes(u.status)],['SK Terbit','SK Terbit',u=>u.status=='SK Terbit'],['Ditolak','Ditolak',u=>u.status=='Ditolak']];
+// tombol aksi utama setiap baris
+const aksiBaris=(u,bk)=>{if(u.status=='SK Terbit')return`<button class="ok sm" data-a=sk data-id="${u.id}">${ic('down')}Download SK</button>`;
+ if(bisaUbah(u)){const e=cekAju(u,bk);return e?`<button class="warn sm" data-a=edit data-id="${u.id}">${ic('edit')}Lengkapi</button>`:`<button class="ok sm" data-a=aju data-id="${u.id}">${ic('send')}${u.status=='Perlu Perbaikan'?'Ajukan Ulang':'Ajukan'}</button>`}
+ if(isA()&&['Diajukan','Diverifikasi','Diproses'].includes(u.status))return`<a class="btn sm" href="#usulan/${u.id}">${ic('check')}${u.status=='Diajukan'?'Verifikasi':'Unggah SK'}</a>`;
+ return`<span class=muted style="font-size:13px">${u.status=='Ditolak'?'Lihat catatan':u.status=='Perlu Perbaikan'?'Menunggu perbaikan':isA()&&u.status=='Draf'?'Draf sekolah':'Menunggu proses'}</span>`};
+async function viewJenis(k,arg){const j=J[k];const[us,bk]=await Promise.all([db.list('jg_usulan'),db.list('jg_berkas')]),all=us.filter(u=>u.jenis==j.n);
+ let q='',fk='',fg='';const pr=u=>(isA()?{'Diajukan':0,'Diverifikasi':1,'Diproses':1}:{'Perlu Perbaikan':0,'Draf':1})[u.status]??2;all.sort((a,b)=>pr(a)-pr(b)||String(b.updated_at||b.created_at).localeCompare(String(a.updated_at||a.created_at)));
+ const n=f=>all.filter(f).length;
+ $('#main').innerHTML=`<section class=jh style="--jc:${j.c}"><span class=jhi>${ic(j.ic)}</span><div class=jht><h2>${esc(j.t)}</h2><p>${esc(j.d)}</p><div class=jst><span><b>${all.length}</b> usulan</span><span><b>${n(u=>['Diajukan','Diverifikasi','Diproses'].includes(u.status))}</b> diproses</span><span><b>${n(u=>u.status=='SK Terbit')}</b> SK terbit</span></div></div><button class=jha id=add>${ic('plus')}Tambah Usulan</button></section>
+ <section class=card>
+  <div class=lh><div class=chips role=group aria-label="Saring status">${GR.map(([v,l])=>`<button class="chip2 ${fg==v?'on':''}" data-g="${v}">${l} <em></em></button>`).join('')}</div>
+  <div class=lb><input type=search id=q placeholder="Cari nama atau NIP…" aria-label="Cari usulan">${isA()?`<select id=fk aria-label="Asal usulan">${unitOpt('','Semua asal usulan')}</select>`:''}</div></div>
+  <div id=tb></div>
+ </section>
+ <details class="card syb"><summary>${ic('clip')}<b>Persyaratan Berkas ${esc(j.n)}</b><span class=muted>urutan isi PDF gabungan</span></summary>${syaratHTML(k)}</details>`;
+ const cari=u=>(!fk||u.npsn==fk)&&(!q||[u.nama,u.nip,u.no_sk,sekNama(u.npsn)].join(' ').toLowerCase().includes(q));
+ const dr=()=>{const f=(GR.find(g=>g[0]==fg)||GR[0])[2],r=all.filter(u=>cari(u)&&f(u));
   $$('[data-g]').forEach(x=>{const f2=(GR.find(g=>g[0]==x.dataset.g)||GR[0])[2];x.querySelector('em').textContent=all.filter(u=>cari(u)&&f2(u)).length});
+  $('#tb').innerHTML=r.length?`<div class=ul>${r.map(u=>{const g=gabOf(bk,u.id);return`<div class=ur>
+   <a class=uav href="#usulan/${u.id}" style="--jc:${j.c}" aria-label="Buka ${esc(u.nama)}">${esc((u.nama||'?').replace(/[^A-Za-z ]/g,'').split(' ').filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'?')}</a>
+   <a class=ut href="#usulan/${u.id}"><b>${esc(u.nama)}</b><small>${esc(u.nip||'NIP belum diisi')}${isA()?' · '+(u.npsn==CD?'Cabang Dinas':esc(sekNama(u.npsn))):''}</small></a>
+   <span class=us>${bd(u.status)}<small>${u.status=='SK Terbit'?'SK '+esc(u.no_sk||'')+' · '+tgl(u.tgl_sk):u.diajukan_at?'Diajukan '+tgl(u.diajukan_at):'Dibuat '+tgl(u.created_at)}</small></span>
+   <span class=uf title="${g?esc(g.nama_file):'PDF belum diunggah'}">${g?`<button class="ghost sm" data-v="${g.id}">${ic('file')}PDF</button>`:'<span class="muted nf">Belum ada PDF</span>'}</span>
+   <span class=ua>${aksiBaris(u,bk)}</span></div>`}).join('')}</div>`
+  :`<div class=empty>${all.length?'Tidak ada usulan pada saringan ini.':`<div class=emi style="--jc:${j.c}">${ic(j.ic)}</div><b>Belum ada usulan ${esc(j.n)}</b><p class=muted style="margin:4px 0 14px">Tekan <b>Tambah Usulan</b> untuk mengisi data dan mengunggah berkas.</p><button id=add2>${ic('plus')}Tambah Usulan</button>`}</div>`;
+  if($('#add2'))$('#add2').onclick=()=>formUsulan(k);
   $$('#tb [data-v]').forEach(b=>b.onclick=()=>stor.view(bk.find(x=>x.id==b.dataset.v).path));
-  $$('#tb [data-a]').forEach(b=>b.onclick=()=>aksi(b.dataset.a,all.find(x=>x.id==b.dataset.id),bk,k))};
+  $$('#tb [data-a]').forEach(b=>b.onclick=()=>{const u=all.find(x=>x.id==b.dataset.id);b.dataset.a=='sk'?stor.open(u.sk_path,u.sk_nama):b.dataset.a=='aju'?ajukan(u,bk):formUsulan(k,u)})};
  $('#q').oninput=e=>{q=e.target.value.toLowerCase();dr()};if($('#fk'))$('#fk').onchange=e=>{fk=e.target.value;dr()};
  $$('[data-g]').forEach(b=>b.onclick=()=>{fg=b.dataset.g;$$('[data-g]').forEach(x=>x.classList.toggle('on',x==b));dr()});
- if($('#ex'))$('#ex').onclick=()=>dl(`usulan-${k}.csv`,csv(all,[[u=>sekNama(u.npsn),'Sekolah'],['npsn','NPSN'],['nama','Nama'],['nip','NIP'],['status','Status'],[u=>u.diajukan_at?u.diajukan_at.slice(0,10):'','Tanggal Diajukan'],[u=>gabOf(bk,u.id)?'Ada':'Belum','PDF Gabungan'],['no_sk','No SK'],['tgl_sk','Tanggal SK'],['catatan','Catatan'],...j.f.map(f=>[u=>(u.detail||{})[f[0]]||'',f[1]])]));
- dr()}
-// ---------- Tambah Usulan: input banyak nama sekaligus ----------
-async function viewTambah(k,el,all){const j=J[k];let np=isA()?(S.tasal=='cd'?CD:(S.tnp||'')):S.npsn;const sel=new Set();let rows=[{}],q='';
- const pgAll=await db.list('jg_pegawai','nama',true);
- const draw=()=>{const pg=pgAll.filter(p=>p.npsn==np),akt=new Map(all.filter(u=>u.npsn==np&&!['SK Terbit','Ditolak'].includes(u.status)).map(u=>[u.pegawai_id||u.nama,u.status])),vis=pg.filter(p=>!q||[p.nama,p.nip].join(' ').toLowerCase().includes(q));
-  el.innerHTML=`<div class="card tb2">
-  <div class=tinfo>${ic('info')}<span>Masukkan nama pegawai yang akan diusulkan <b>${esc(j.n)}</b>. Semua nama disimpan sebagai <b>draf</b>. Setelah itu, lengkapi data dan unggah PDF gabungan per orang di langkah 2 dan 3, lalu ajukan.</span></div>
-  ${isA()?`<label>Asal usulan <span class=req>*</span></label><div class="peran asal"><label><input type=radio name=asal value=sek ${np!=CD?'checked':''}>${ic('sekolah')}Sekolah (SMA/SMK/SLB)</label><label><input type=radio name=asal value=cd ${np==CD?'checked':''}>${ic('users')}Cabang Dinas</label></div>
-  ${np==CD?`<p class=muted style="margin-top:8px;font-size:13px">Usulan untuk staf Cabang Dinas Pendidikan Kota Ternate.</p>`:`<label for=tsk>Sekolah pengusul <span class=req>*</span></label><select id=tsk><option value="">Pilih sekolah…</option>${S.sk.map(s=>`<option value="${s.npsn}" ${np==s.npsn?'selected':''}>${esc(s.nama)}</option>`).join('')}</select>`}`:''}
-  ${np?`<div class=tg2>
-   <section class=tbox><h4><span class=sn>A</span>Pilih dari Data Pegawai <small class=muted>(${pg.length} ${np==CD?'staf':'pegawai'})</small></h4>
-    ${pg.length?`<input type=search id=tq placeholder="Cari nama atau NIP…" aria-label="Cari pegawai" value="${esc(q)}"><div class=plist>${vis.map(p=>{const a=akt.get(p.id)||akt.get(p.nama);return`<label class="pi ${a?'dis':''}"><input type=checkbox value="${p.id}" ${a?'disabled':''} ${sel.has(p.id)?'checked':''}><span><b>${esc(p.nama)}</b><small>${esc([p.nip,[p.jenis,p.status].filter(Boolean).join(' '),p.pangkat].filter(Boolean).join(' · ')||'-')}</small></span>${a?`<em>${esc(a)}</em>`:''}</label>`}).join('')||'<p class=muted style="padding:10px">Tidak ada yang cocok.</p>'}</div>
-    <div class=bar style="margin:8px 0 0"><button class="ghost sm" id=tall>Pilih semua yang tampil</button><button class="ghost sm" id=tnone>Kosongkan pilihan</button></div>`:`<p class=muted>Belum ada Data Pegawai untuk ${np==CD?'Cabang Dinas':'sekolah ini'}. Gunakan bagian B, atau isi menu <a href="#pegawai">Data Pegawai</a> lebih dulu.</p>`}
-   </section>
-   <section class=tbox><h4><span class=sn>B</span>Nama di luar Data Pegawai</h4>
-    <div id=mr>${rows.map((r,i)=>`<div class=mrow data-i=${i}><input placeholder="Nama lengkap" aria-label="Nama ${i+1}" data-f=nama value="${esc(r.nama)}"><input placeholder="NIP / NI PPPK" aria-label="NIP ${i+1}" data-f=nip inputmode=numeric value="${esc(r.nip)}"><select data-f=jenis style="min-width:0" aria-label="Jenis ${i+1}">${(np==CD?['Staf Cabang Dinas','Guru','Tendik']:isA()?JP:['Guru','Tendik']).map(x=>`<option ${(r.jenis||(np==CD?'Staf Cabang Dinas':''))==x?'selected':''}>${x}</option>`).join('')}</select><select data-f=status aria-label="Status ${i+1}">${['PNS','PPPK'].map(x=>`<option ${r.status==x?'selected':''}>${x}</option>`).join('')}</select><select data-f=pangkat aria-label="Golongan ${i+1}"><option value="">Golongan</option>${PG.map(x=>`<option ${r.pangkat==x?'selected':''}>${x}</option>`).join('')}</select><button class="danger sm" data-x=${i} aria-label="Hapus baris ${i+1}">${ic('x')}</button></div>`).join('')}</div>
-    <button class="ghost sm" id=tadd style="margin-top:8px">${ic('plus')}Tambah baris</button>
-    <label style="display:flex;gap:8px;align-items:center;font-weight:500;margin-top:12px"><input type=checkbox id=tsv checked style="width:18px;min-height:18px">Simpan juga ke Data Pegawai agar bisa dipilih lagi nanti</label>
-   </section></div>
-  <div class=tfoot><span id=tc></span><button id=tgo class=ok>${ic('check')}Buat Usulan</button></div>`:`<p class=muted style="margin-top:10px">Pilih sekolah dulu untuk menampilkan pegawainya.</p>`}</div>`;
-  const hit=()=>{const m=rows.filter(r=>(r.nama||'').trim()).length,n=sel.size+m;$('#tc').innerHTML=n?`<b>${n}</b> nama akan diusulkan`:'Belum ada nama dipilih';$('#tgo').disabled=!n;$('#tgo').innerHTML=`${ic('check')}Buat ${n||''} Usulan`};
-  $$('input[name=asal]').forEach(r=>r.onchange=()=>{S.tasal=r.value;np=r.value=='cd'?CD:(S.tnp||'');sel.clear();rows=[{}];draw()});
-  if($('#tsk'))$('#tsk').onchange=e=>{np=S.tnp=e.target.value;sel.clear();rows=[{}];draw()};if(!np)return;
-  if($('#tq'))$('#tq').oninput=e=>{q=e.target.value.toLowerCase();const c=e.target.selectionStart;draw();const t=$('#tq');t.focus();t.setSelectionRange(c,c)};
-  $$('.plist input').forEach(c=>c.onchange=()=>{c.checked?sel.add(c.value):sel.delete(c.value);hit()});
-  if($('#tall'))$('#tall').onclick=()=>{$$('.plist input:not(:disabled)').forEach(c=>{c.checked=true;sel.add(c.value)});hit()};if($('#tnone'))$('#tnone').onclick=()=>{sel.clear();$$('.plist input').forEach(c=>c.checked=false);hit()};
-  $$('#mr [data-f]').forEach(x=>x.oninput=x.onchange=()=>{rows[+x.closest('.mrow').dataset.i][x.dataset.f]=x.value;hit()});
-  $$('#mr [data-x]').forEach(b=>b.onclick=()=>{rows.splice(+b.dataset.x,1);if(!rows.length)rows=[{}];draw()});
-  $('#tadd').onclick=()=>{rows.push({});draw();$$('#mr .mrow:last-child input')[0]?.focus()};
-  $('#tgo').onclick=async()=>{const b=$('#tgo');b.disabled=true;b.textContent='Menyimpan…';let ok=0;const gg=[];
-   const det=p=>{const d={pangkat:p.pangkat||'',jabatan:p.jabatan||''};if(k=='kgb'&&p.status)d.status_kep=p.status;if(k=='pangkat'){if(p.jenis)d.jenis_kp=p.jenis=='Guru'?'Jabatan Fungsional Guru':'Reguler (PNS Non Guru)';d.penyesuaian='Tidak';if(p.pangkat)d.pangkat_lama=p.pangkat}return d};
-   const buat=async p=>{const u=await db.save('jg_usulan',{npsn:np,jenis:j.n,pegawai_id:p.id||null,nama:p.nama.trim(),nip:(p.nip||'').trim(),detail:det(p),status:'Draf'});await riwayat(u,'Draf','Usulan dibuat');ok++};
-   for(const id of sel){const p=pgAll.find(x=>x.id==id);try{await buat(p)}catch(x){gg.push(p.nama+': '+x.message)}}
-   for(const r of rows.filter(r=>(r.nama||'').trim())){const p={nama:r.nama.trim(),nip:(r.nip||'').trim()||null,jenis:r.jenis||(np==CD?'Staf Cabang Dinas':'Guru'),status:r.status||'PNS',pangkat:r.pangkat||null,npsn:np};
-    try{if($('#tsv').checked){const s=await db.save('jg_pegawai',p);p.id=s.id}await buat(p)}catch(x){gg.push(p.nama+': '+x.message)}}
-   if(gg.length)toast(`${gg.length} gagal: ${gg[0]}`);if(ok){toast(`${ok} usulan ${j.n} dibuat sebagai draf. Lengkapi data dan unggah PDF per orang.`);location.hash=k+'/usulan'}else{b.disabled=false;hit()}};
-  hit()};
- draw()}
+ $('#add').onclick=()=>formUsulan(k);dr();
+ if(arg=='baru'){history.replaceState(null,'','#'+k);formUsulan(k)}}
 
-// ---------- formulir usulan ----------
-async function formUsulan(k,u){const j=J[k],pg=(await db.list('jg_pegawai','nama',true)).filter(p=>!u||p.npsn==u.npsn),d=u?.detail||{};
- const fld=([key,l,t,o])=>`<div class="${t=='area'?'full':''}"><label for="f_${key}">${l}</label>${t=='sel'?`<select id="f_${key}" name="${key}"><option value="">Pilih…</option>${o.map(x=>`<option ${d[key]==x?'selected':''}>${esc(x)}</option>`).join('')}</select>`:t=='area'?`<textarea id="f_${key}" name="${key}">${esc(d[key])}</textarea>`:`<input id="f_${key}" name="${key}" type="${t}" value="${esc(d[key])}" ${o?`placeholder="${esc(o)}"`:''}>`}</div>`;
- modal(`${mh((u?'Lengkapi Data':'Tambah')+' Usulan '+esc(j.n))}${u?`<p class=muted style="margin-bottom:6px">${esc(u.nama)} · ${esc(sekNama(u.npsn))}</p>`:''}<form id=fu>
- <div class=fg><div class=full><label for=f_pg>Pegawai</label><select id=f_pg><option value="">${pg.length?'Pilih dari Data Pegawai…':'Belum ada Data Pegawai, isi manual di bawah'}</option>${pg.map(p=>`<option value="${p.id}" ${u?.pegawai_id==p.id?'selected':''}>${esc(p.nama)}${p.nip?' · '+esc(p.nip):''}</option>`).join('')}</select></div>
- <div><label for=f_nama>Nama lengkap <span class=req>*</span></label><input id=f_nama name=nama required value="${esc(u?.nama)}"></div><div><label for=f_nip>NIP / NI PPPK</label><input id=f_nip name=nip inputmode=numeric value="${esc(u?.nip)}"></div>
- <div><label for=f_pangkat>Pangkat / Golongan</label><select id=f_pangkat name=pangkat><option value="">Pilih…</option>${PG.map(x=>`<option ${d.pangkat==x?'selected':''}>${x}</option>`).join('')}</select></div><div><label for=f_jabatan>Jabatan</label><input id=f_jabatan name=jabatan value="${esc(d.jabatan)}" placeholder="mis. Guru Ahli Muda"></div>
- ${j.f.map(fld).join('')}</div>
- <div class=mf><button type=button class=ghost onclick="close_()">Batal</button><button>${ic('check')}Simpan Data</button></div></form>`,'720px');
- $('#f_pg').onchange=e=>{const p=pg.find(x=>x.id==e.target.value);if(!p)return;$('#f_nama').value=p.nama;$('#f_nip').value=p.nip||'';if(p.pangkat)$('#f_pangkat').value=p.pangkat;$('#f_jabatan').value=p.jabatan||'';if($('#f_status_kep')&&p.status)$('#f_status_kep').value=p.status;if($('#f_jenis_kp')&&p.jenis)$('#f_jenis_kp').value=p.jenis=='Guru'?'Jabatan Fungsional Guru':'Reguler (PNS Non Guru)';if($('#f_pangkat_lama')&&p.pangkat)$('#f_pangkat_lama').value=p.pangkat};
- $('#fu').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),nm=fd.get('nama').trim();if(!nm){toast('Nama pegawai wajib diisi.');return $('#f_nama').focus()}
-  const det={pangkat:fd.get('pangkat'),jabatan:fd.get('jabatan').trim()};j.f.forEach(([key])=>det[key]=String(fd.get(key)??'').trim());
-  const b=$('#fu button:not([type])');b.disabled=true;
-  try{const r=await db.save('jg_usulan',{...(u?{id:u.id}:{}),npsn:u?.npsn||S.npsn,jenis:j.n,pegawai_id:$('#f_pg').value||null,nama:nm,nip:fd.get('nip').trim(),detail:det,...(u?{}:{status:'Draf'})});
-   if(!u)await riwayat(r,'Draf','Usulan dibuat');close_();toast(u?'Data usulan tersimpan.':'Usulan tersimpan sebagai draf.');if(u)route();else location.hash='usulan/'+r.id}catch(x){toast(x.message);b.disabled=false}}}
+// ---------- formulir usulan lengkap: data pegawai + data usulan + unggah PDF ----------
+async function formUsulan(k,u){const j=J[k],d={...(u?.detail||{})},pgAll=await db.list('jg_pegawai','nama',true),bk=u?await db.list('jg_berkas'):[],g0=u?gabOf(bk,u.id):null;
+ let np=u?u.npsn:isA()?(S.tnp||''):S.npsn,file=null;
+ const fld=([key,l,t,o])=>`<div class="${t=='area'?'full':''}" data-w="${key}"><label for="f_${key}">${l}${REQ[k].includes(key)?' <span class=req>*</span>':''}</label>${t=='sel'?`<select id="f_${key}" name="${key}"><option value="">Pilih…</option>${o.map(x=>`<option ${d[key]==x?'selected':''}>${esc(x)}</option>`).join('')}</select>`:t=='area'?`<textarea id="f_${key}" name="${key}" rows=2>${esc(d[key])}</textarea>`:`<input id="f_${key}" name="${key}" type="${t}" value="${esc(d[key])}" ${o?`placeholder="${esc(o)}"`:''}>`}</div>`;
+ modal(`<div class=fh style="--jc:${j.c}"><span class=jhi>${ic(j.ic)}</span><div><h3>${u?'Ubah':'Tambah'} Usulan ${esc(j.n)}</h3><p>${u?esc(u.nama)+' · '+esc(sekNama(u.npsn)):'Isi data, unggah PDF berkas, lalu ajukan.'}</p></div><button class=x onclick="close_()" aria-label="Tutup">${ic('x')}</button></div>
+ <form id=fu novalidate>
+ ${u?.status=='Perlu Perbaikan'&&u.catatan?`<div class=note style="margin-top:0"><b>Catatan perbaikan:</b> ${esc(u.catatan)}</div>`:''}
+ <fieldset class=fs><legend><span class=sn>1</span>Pegawai yang diusulkan</legend>
+  ${isA()&&!u?`<div class=fg><div><label for=f_asal>Asal usulan <span class=req>*</span></label><select id=f_asal>${unitOpt(np,'Pilih sekolah atau Cabang Dinas…')}</select></div><div></div></div>`:''}
+  <div class=fg><div class=full><label for=f_nama>Nama lengkap <span class=req>*</span></label><input id=f_nama name=nama list=dl_pg autocomplete=off value="${esc(u?.nama)}" placeholder="Ketik nama, atau pilih dari Data Pegawai"><datalist id=dl_pg></datalist><small class=muted id=f_hint></small></div>
+  <div><label for=f_nip>NIP / NI PPPK</label><input id=f_nip name=nip inputmode=numeric value="${esc(u?.nip)}"></div>
+  <div><label for=f_pangkat>Pangkat / Golongan</label><select id=f_pangkat name=pangkat><option value="">Pilih…</option>${PG.map(x=>`<option ${d.pangkat==x?'selected':''}>${x}</option>`).join('')}</select></div>
+  <div class=full><label for=f_jabatan>Jabatan</label><input id=f_jabatan name=jabatan value="${esc(d.jabatan)}" placeholder="mis. Guru Ahli Muda"></div></div>
+ </fieldset>
+ <fieldset class=fs><legend><span class=sn>2</span>Data ${esc(j.n)}</legend><div class=fg>${j.f.map(fld).join('')}</div></fieldset>
+ <fieldset class=fs><legend><span class=sn>3</span>Berkas persyaratan</legend>
+  <label class=drop id=dz><input type=file id=f_pdf accept=".pdf,application/pdf" hidden><span class=dzi>${ic('up')}</span><span class=dzt id=dzt>${g0?`<b>${esc(g0.nama_file)}</b><small>${ukuran(g0.ukuran||0)} · sudah diunggah. Klik untuk mengganti.</small>`:`<b>Pilih atau seret PDF gabungan ke sini</b><small>Satu file PDF berisi semua berkas sesuai urutan di bawah, maksimal 20 MB.</small>`}</span></label>
+  <details class=isiw open><summary>Isi PDF, sesuai urutan</summary><div id=f_isi></div></details>
+ </fieldset>
+ <label class=cek><input type=checkbox id=f_ok>Saya sudah memastikan PDF berisi semua berkas wajib (<span class=req>*</span>) sesuai urutan.</label>
+ <div class=mf><button type=button class=ghost onclick="close_()">Batal</button><button type=button class=ghost id=f_draf>${ic('check')}Simpan Draf</button><button type=submit class=ok id=f_aju>${ic('send')}${u?.status=='Perlu Perbaikan'?'Simpan &amp; Ajukan Ulang':'Simpan &amp; Ajukan'}</button></div>
+ </form>`,'860px');
+ const val=()=>{const o={};j.f.forEach(([key])=>o[key]=($('#f_'+key)?.value||'').trim());o.pangkat=$('#f_pangkat').value;o.jabatan=$('#f_jabatan').value.trim();return o};
+ // isi PDF & kolom yang tampil menyesuaikan pilihan
+ const sync=()=>{const v=val();$('#f_isi').innerHTML=isiPDF(k,v);const ap=$('[data-w=alasan_penting]');if(ap)ap.hidden=v.jenis_cuti!='Cuti Karena Alasan Penting'};
+ const pgUnit=()=>pgAll.filter(p=>p.npsn==np);
+ const isiPg=()=>{$('#dl_pg').innerHTML=pgUnit().map(p=>`<option value="${esc(p.nama)}">${esc([p.nip,p.jenis,p.pangkat].filter(Boolean).join(' · '))}</option>`).join('');$('#f_hint').textContent=np?(pgUnit().length?`${pgUnit().length} nama tersedia dari Data Pegawai ${np==CD?'Cabang Dinas':'sekolah ini'}.`:'Belum ada Data Pegawai untuk unit ini; ketik nama secara manual.'):'Pilih asal usulan dulu.'};
+ const pakai=p=>{$('#f_nip').value=p.nip||'';if(p.pangkat)$('#f_pangkat').value=p.pangkat;$('#f_jabatan').value=p.jabatan||'';const st=$('#f_status_kep'),jk=$('#f_jenis_kp'),pl=$('#f_pangkat_lama');if(st&&p.status)st.value=p.status;if(jk&&p.jenis)jk.value=p.jenis=='Guru'?'Jabatan Fungsional Guru':'Reguler (PNS Non Guru)';if(pl&&p.pangkat&&!pl.value)pl.value=p.pangkat;sync()};
+ let pid=u?.pegawai_id||null;
+ $('#f_nama').oninput=()=>{const p=pgUnit().find(x=>x.nama==$('#f_nama').value);pid=p?p.id:null;if(p)pakai(p)};
+ if($('#f_asal'))$('#f_asal').onchange=e=>{np=S.tnp=e.target.value;pid=null;isiPg()};
+ $$('#fu select,#fu input[type=date]').forEach(x=>x.addEventListener('change',sync));
+ const dz=$('#dz'),fi=$('#f_pdf'),pilih=f=>{const er=fileOk(f,true);if(er){toast(er);return}file=f;$('#dzt').innerHTML=`<b>${esc(f.name)}</b><small>${ukuran(f.size)} · siap diunggah saat disimpan.</small>`;dz.classList.add('ok')};
+ fi.onchange=()=>fi.files[0]&&pilih(fi.files[0]);
+ ['dragenter','dragover'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('ov')}));['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.remove('ov')}));
+ dz.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)pilih(f)});
+ isiPg();sync();
+ const simpan=async aju=>{const nm=$('#f_nama').value.trim(),det=val();
+  if(!np)return toast('Pilih asal usulan (sekolah atau Cabang Dinas).');if(!nm){toast('Nama pegawai wajib diisi.');return $('#f_nama').focus()}
+  if(aju){const kd=kurangData(k,det);if(kd.length)return toast('Lengkapi: '+kd.join(', ')+'.');if(!file&&!g0)return toast('Unggah PDF gabungan berkas persyaratan.');if(cutiDekat(k,det))return toast('Cuti tahunan diajukan paling lambat 7 hari sebelum tanggal mulai cuti.');if(!$('#f_ok').checked){toast('Centang pernyataan bahwa PDF sudah lengkap.');return $('#f_ok').focus()}}
+  const bs=$$('#fu .mf button');bs.forEach(b=>b.disabled=true);
+  try{let r=await db.save('jg_usulan',{...(u?{id:u.id}:{npsn:np,status:'Draf'}),jenis:j.n,pegawai_id:pid,nama:nm,nip:$('#f_nip').value.trim(),detail:det});
+   if(!u)await riwayat(r,'Draf','Usulan dibuat');
+   if(file){toast('Mengunggah '+file.name+'…');await unggahGab(r,file,bk)}
+   if(aju){r=await db.save('jg_usulan',{id:r.id,status:'Diajukan'});await riwayat(r,'Diajukan',u?.status=='Perlu Perbaikan'?'Diajukan ulang setelah perbaikan':'Usulan diajukan ke Cabang Dinas')}
+   close_();toast(aju?`Usulan ${j.n} ${nm} berhasil diajukan.`:`Draf usulan ${nm} tersimpan.${file||g0?'':' Jangan lupa unggah PDF sebelum mengajukan.'}`);route()}
+  catch(x){toast(x.message);bs.forEach(b=>b.disabled=false)}};
+ $('#f_draf').onclick=()=>simpan(false);$('#fu').onsubmit=e=>{e.preventDefault();simpan(true)};
+}
 
 // ---------- detail usulan ----------
 async function viewUsulan(id){const u=await db.get('jg_usulan',id);if(!u){$('#main').innerHTML=`<div class="card empty" style="margin-top:18px">Usulan tidak ditemukan atau Anda tidak punya akses.<br><br><a class=btn href="#home">Kembali ke Dashboard</a></div>`;return}
  const k=JN[u.jenis],j=J[k],bk=(await db.list('jg_berkas')).filter(b=>b.usulan_id==id),rw=(await db.list('jg_riwayat','created_at',true)).filter(r=>r.usulan_id==id),d=u.detail||{};
- const ed=bisaUbah(u),kd=kurangData(k,d),g=gabOf(bk,u.id),lain=bk.filter(b=>b.syarat!=GAB),ct=cutiDekat(k,d);drawNav(k+'/usulan',S.nb||{});
+ const ed=bisaUbah(u),kd=kurangData(k,d),g=gabOf(bk,u.id),lain=bk.filter(b=>b.syarat!=GAB),ct=cutiDekat(k,d);drawNav(k,S.nb||{});
  const vf=f=>{const v=d[f[0]];return f[2]=='date'?tgl(v):f[2]=='number'&&v?'Rp '+NF(v):esc(v||'-')};
- $('#main').innerHTML=`<div class=ph><div><p><a href="#${k}/usulan" style="text-decoration:none">${ic('left')} ${esc(j.n)} · Usulan Perorangan</a></p><h2>${esc(u.nama)}</h2><p>${esc(u.jenis)} · ${esc(sekNama(u.npsn))}</p></div><div class=acts>${bd(u.status)}</div></div>
+ $('#main').innerHTML=`<div class=ph><div><p><a href="#${k}" style="text-decoration:none">${ic('left')} Daftar Usulan ${esc(j.n)}</a></p><h2>${esc(u.nama)}</h2><p>${esc(u.jenis)} · ${esc(sekNama(u.npsn))}</p></div><div class=acts>${bd(u.status)}</div></div>
  ${u.status=='Perlu Perbaikan'&&u.catatan?`<div class=note><b>Perlu perbaikan:</b> ${esc(u.catatan)}</div>`:''}${u.status=='Ditolak'&&u.catatan?`<div class="note r"><b>Ditolak:</b> ${esc(u.catatan)}</div>`:''}
  ${u.status=='SK Terbit'?`<div class="note g stb"><span><b>SK sudah terbit.</b> No. ${esc(u.no_sk||'-')} tanggal ${tgl(u.tgl_sk)}</span><button class="ok sm" id=dsk>${ic('down')}Download SK</button></div>`:''}
  <div class=dg style="margin-top:14px"><div>
@@ -334,7 +324,7 @@ async function viewUsulan(id){const u=await db.get('jg_usulan',id);if(!u){$('#ma
  if($('#dsk'))$('#dsk').onclick=()=>stor.open(u.sk_path,u.sk_nama);
  $$('[data-v]').forEach(b=>b.onclick=()=>{const f=bk.find(x=>x.id==b.dataset.v);stor.view(f.path)});
  if(ed){$('#ubah').onclick=()=>formUsulan(k,u);
-  $('#upg').onclick=()=>pilihPDF(async f=>{try{await unggahGab(u,f,bk);toast('PDF gabungan terunggah.');route()}catch(x){toast(x.message)}});
+  $('#upg').onclick=()=>formUsulan(k,u);
   $$('[data-rm]').forEach(b=>b.onclick=async()=>{const f=bk.find(x=>x.id==b.dataset.rm);if(!await ask(`Hapus berkas <b>${esc(f.nama_file)}</b>?`,'Hapus berkas'))return;try{await db.del('jg_berkas',f.id);await stor.rm(f.path);toast('Berkas dihapus.');route()}catch(x){toast(x.message)}});
   $('#aju').onclick=()=>ajukan(u,bk);
   if($('#hd'))$('#hd').onclick=async()=>{if(!await ask('Hapus draf usulan ini beserta berkasnya?','Hapus draf'))return;try{for(const b of bk)await stor.rm(b.path);await db.del('jg_usulan',u.id);toast('Draf dihapus.');location.hash=k}catch(x){toast(x.message)}}}
@@ -419,9 +409,9 @@ async function viewNotif(){const nt=await notifs(),seen=localStorage['jg_seen_'+
 // ---------- Pusat Bantuan ----------
 async function viewBantuan(){const wa=(S.set.wa||'').replace(/\D/g,'').replace(/^0/,'62');
  $('#main').innerHTML=`<div class=ph><div><h2>Pusat Bantuan</h2><p>Panduan penggunaan JOUGURU dan persyaratan berkas</p></div>${wa?`<div class=acts><a class="btn ok" href="https://wa.me/${wa}" target=_blank rel=noopener>${ic('wa')}Tanya lewat WhatsApp</a></div>`:''}</div>
- <div class="faq card"><details open><summary>Bagaimana cara mengajukan usulan?</summary><ol><li>Pilih menu jenis usulan (KGB, Kenaikan Pangkat, Pensiun, Cuti, atau Mutasi), buka <b>1. Tambah Usulan</b>, centang nama dari Data Pegawai atau ketik nama baru, lalu tekan <b>Buat Usulan</b>.</li><li>Di <b>2. Usulan Perorangan</b>, ikuti tombol <b>Langkah berikutnya</b> pada setiap nama: Lengkapi data, lalu Unggah PDF.</li><li>Gabungkan (merge) semua berkas persyaratan menjadi <b>satu file PDF</b> sesuai urutan daftar (maks. 20 MB), lalu unggah di submenu <b>Upload Berkas</b> atau di halaman usulan.</li><li>Tekan <b>Ajukan</b>. Pantau statusnya di submenu Usulan Perorangan atau di Notifikasi.</li><li>Setelah SK terbit, unduh di submenu <b>SK Terbit</b> pada jenis usulan tersebut atau di menu Download.</li></ol></details>
+ <div class="faq card"><details open><summary>Bagaimana cara mengajukan usulan?</summary><ol><li>Pilih menu jenis usulan (KGB, Kenaikan Pangkat, Pensiun, Cuti, atau Mutasi), tekan tombol <b>Tambah Usulan</b> di sebelah kanan judul.</li><li>Pada formulir, pilih atau ketik nama pegawai lalu isi data usulannya.</li><li>Gabungkan (merge) semua berkas persyaratan menjadi <b>satu file PDF</b> sesuai urutan daftar (maks. 20 MB), lalu unggah di bagian <b>Berkas persyaratan</b> pada formulir yang sama.</li><li>Tekan <b>Simpan &amp; Ajukan</b>, atau <b>Simpan Draf</b> kalau belum lengkap. Pantau status di daftar usulan atau di Notifikasi.</li><li>Setelah SK terbit, tekan <b>Download SK</b> pada nama tersebut atau buka menu Download.</li></ol></details>
  <details><summary>Apa arti setiap status usulan?</summary><ul>${[['Draf','masih disiapkan sekolah, belum dikirim'],['Diajukan','sudah dikirim dan menunggu pemeriksaan'],['Diverifikasi','berkas sudah diperiksa dan lengkap'],['Perlu Perbaikan','ada yang harus diperbaiki; baca catatan, perbaiki, lalu ajukan ulang'],['Diproses','sedang diproses penerbitan SK'],['SK Terbit','SK bisa diunduh di menu Download'],['Ditolak','usulan tidak dapat diproses; baca catatan']].map(([s,t])=>`<li>${bd(s)} ${t}</li>`).join('')}</ul></details>
- <details><summary>Di mana mengunduh SK yang sudah terbit?</summary><p>Buka submenu <b>SK Terbit</b> pada jenis usulan, menu <b>Download</b>, atau detail usulan, lalu tekan <b>Download SK</b>. Setiap sekolah hanya bisa melihat SK sekolahnya sendiri.</p></details>
+ <details><summary>Di mana mengunduh SK yang sudah terbit?</summary><p>Saring <b>SK Terbit</b> pada daftar usulan, buka menu <b>Download</b>, atau buka detail usulan, lalu tekan <b>Download SK</b>. Setiap sekolah hanya bisa melihat SK sekolahnya sendiri.</p></details>
  <details><summary>Lupa kata sandi atau NPSN tidak bisa masuk?</summary><p>Hubungi Admin JOUGURU di Cabang Dinas Pendidikan Kota Ternate${S.set.telepon?' ('+esc(S.set.telepon)+')':''}. Admin dapat membuat ulang kata sandi sekolah Anda.</p></details>
  ${JK.map(k=>`<details><summary>Persyaratan berkas ${esc(J[k].n)}</summary>${syaratHTML(k)}</details>`).join('')}</div>`}
 
