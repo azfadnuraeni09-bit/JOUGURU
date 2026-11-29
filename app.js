@@ -122,7 +122,7 @@ function initLogin(){
    $('#pw').value='';mulai()}catch(x){$('#lerr').textContent=x.message}finally{b.disabled=false;b.textContent='Masuk'}};
 }
 async function sesi(user){const{data:a}=await S.sb.from('jg_akun').select('*').eq('id',user.id).maybeSingle();if(!a)return false;S.uid=user.id;S.peran=a.peran;S.npsn=a.npsn||'';S.nama=a.nama||(a.peran=='admin'?'Admin JOUGURU':'Admin Sekolah');S.demo=false;return true}
-function masukDemo(pr){S.sb=null;S.demo=true;S.peran=pr;seed();S.npsn=pr=='sekolah'?'60200723':'';S.uid='demo-'+pr;S.nama=pr=='admin'?'Admin JOUGURU (Demo)':'Admin SMA NEGERI 1 KOTA TERNATE (Demo)';mulai()}
+function masukDemo(pr){S.sb=null;S.demo=true;S.peran=pr;seed();S.npsn=pr=='sekolah'?'60200723':'';S.uid='demo-'+pr;S.nama=pr=='admin'?'Eny Soamole (Demo)':'Admin SMA NEGERI 1 KOTA TERNATE (Demo)';mulai()}
 async function keluar(){if(!await ask('Keluar dari JOUGURU?','Keluar','danger'))return;if(S.sb&&!S.demo)await S.sb.auth.signOut();if(S.demo&&window.supabase)S.sb=window.supabase.createClient(SB_URL,SB_KEY);Object.assign(S,{peran:'',npsn:'',nama:'',uid:'',demo:false});$('#app').classList.remove('on');$('#login').style.display='';$('.dm')?.remove();location.hash=''}
 
 // ---------- kerangka ----------
