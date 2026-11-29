@@ -87,3 +87,12 @@ insert into public.jg_sekolah(npsn,nama,jenjang,status) values
 ('60200724','SMALB YPAC TERNATE','SLB','Swasta'),('60203523','SLB NEGERI SASA KOTA TERNATE','SLB','Negeri')
 on conflict (npsn) do nothing;
 insert into public.jg_pengaturan(kunci,nilai) values('wa',''),('telepon','(0921) 312345'),('kepala','Kepala Cabang Dinas'),('nip','-') on conflict do nothing;
+
+-- ===== Cabang Dinas sebagai asal usulan + jenis pegawai Staf Cabang Dinas =====
+alter table public.jg_sekolah add column if not exists tipe text not null default 'sekolah';
+alter table public.jg_sekolah drop constraint if exists jg_sekolah_tipe_check;
+alter table public.jg_sekolah add constraint jg_sekolah_tipe_check check (tipe in ('sekolah','cabdin'));
+insert into public.jg_sekolah(npsn,nama,status,tipe) values('00000000','CABANG DINAS PENDIDIKAN KOTA TERNATE','Negeri','cabdin')
+ on conflict (npsn) do update set tipe='cabdin',nama=excluded.nama;
+alter table public.jg_pegawai drop constraint if exists jg_pegawai_jenis_check;
+alter table public.jg_pegawai add constraint jg_pegawai_jenis_check check (jenis in ('Guru','Tendik','Staf Cabang Dinas'));

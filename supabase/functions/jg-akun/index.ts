@@ -24,8 +24,9 @@ Deno.serve(async (req) => {
 
     const b = await req.json().catch(() => ({}));
     const buat = async (npsn: string, sandi: string) => {
-      const { data: s } = await A.from("jg_sekolah").select("nama").eq("npsn", npsn).maybeSingle();
+      const { data: s } = await A.from("jg_sekolah").select("nama,tipe").eq("npsn", npsn).maybeSingle();
       if (!s) return { error: "NPSN " + npsn + " belum ada di daftar sekolah." };
+      if (s.tipe === "cabdin") return { error: "Cabang Dinas tidak memakai akun sekolah." };
       const { data: ada } = await A.from("jg_akun").select("id").eq("peran", "sekolah").eq("npsn", npsn).maybeSingle();
       if (ada) return { error: s.nama + " sudah punya akun." };
       const nama = "Admin " + s.nama;
@@ -54,7 +55,7 @@ Deno.serve(async (req) => {
       return r.error ? J(r, 400) : J({ ok: true, akun: [r] });
     }
     if (b.aksi === "buat_semua") {
-      const { data: sk } = await A.from("jg_sekolah").select("npsn").order("nama");
+      const { data: sk } = await A.from("jg_sekolah").select("npsn").eq("tipe", "sekolah").order("nama");
       const { data: ak } = await A.from("jg_akun").select("npsn").eq("peran", "sekolah");
       const punya = new Set((ak || []).map((x) => x.npsn));
       const akun = [], gagal = [];
