@@ -5,7 +5,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Kaushan+Script&display=swap" rel="stylesheet">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script defer src="app.js?v=152"></script>
+<script defer src="app.js?v=153"></script>
 <style>
 :root{--n:#0b2f73;--b:#1565d8;--b2:#0e4fb5;--bg:#eef3fb;--card:#fff;--tx:#0f1f3d;--mu:#5b6b86;--bd:#dfe7f3;--g:#16a34a;--o:#f59e0b;--r:#e11d48;--p:#7c3aed;--t:#0ea5b7;--pk:#ec4899;--rad:16px;--sh:0 1px 2px rgba(15,31,61,.06),0 10px 28px -14px rgba(15,31,61,.25);--ease:cubic-bezier(.2,.8,.2,1)}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font:14.5px/1.55 Poppins,system-ui,sans-serif;color:var(--tx);background:var(--bg)}
@@ -57,7 +57,12 @@ label{display:block;font-weight:600;font-size:13px;margin:12px 0 5px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:var(--rad);box-shadow:var(--sh);padding:18px}
 .ch{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.ch h3{display:flex;align-items:center;gap:10px;font-size:17px;color:var(--n)}.ch h3 .i{color:var(--b)}.ch a{font-size:13px;font-weight:600;text-decoration:none;display:flex;align-items:center;gap:4px;cursor:pointer}
 /* ===== Beranda ===== */
-.bnr{margin:0 0 18px;border-radius:18px;overflow:hidden;box-shadow:var(--sh);background:#dbeafe;line-height:0}.bnr img{display:block;width:100%;height:auto}
+.tbn{display:none}
+.top.full{min-height:0;padding:16px 24px 0;background:none;display:flex;flex-direction:column}.top.full .tr{order:-1}.top.full #burger{z-index:2}.top.full::before{display:none}.top.full>h1,.top.full>.s1,.top.full>.s2,.top.full>.s3{display:none}
+.top.full .tr{position:static!important;justify-content:flex-end;min-height:48px;margin-bottom:14px}
+.top.full .tbn{display:block;width:100%;height:auto;border-radius:20px;box-shadow:var(--sh)}
+.top.full~#main .dash{margin-top:18px}
+@media(max-width:1024px){.top.full{padding:12px 12px 0}.top.full .tr{margin-bottom:10px}.top.full .tbn{border-radius:14px}.top.full~#main .dash{margin-top:12px}}
 .dash{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;margin-top:-34px;position:relative}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .kp{display:flex;gap:14px;align-items:center;padding:16px;background:#fff;border-radius:var(--rad);box-shadow:var(--sh);border:1px solid var(--bd);cursor:pointer;transition:transform .2s var(--ease)}.kp:hover{transform:translateY(-3px)}
@@ -186,6 +191,7 @@ label.cek{display:flex!important;gap:10px;align-items:flex-start;font-weight:500
    <button id="burger" aria-label="Buka menu"></button>
    <h1>JOUGURU</h1><div class="s1">Jaringan Online Urusan Guru dan Tata Usaha</div><div class="s2">Cabang Dinas Pendidikan Kota Ternate</div>
    <p class="s3">Melayani, Memfasilitasi, dan Mendukung Profesionalisme Guru dan Tata Usaha untuk Pendidikan yang Lebih Baik.</p>
+   <img class="tbn" src="img/banner.webp" width="1672" height="941" alt="JOUGURU – Ternate Cerdas, Guru Sejahtera, Maluku Utara Bangkit. Cabang Dinas Pendidikan Kota Ternate, Dinas Pendidikan dan Kebudayaan Provinsi Maluku Utara">
    <div class="tr"><button class="bell" id="bell" aria-label="Notifikasi"></button><button class="chip" id="chip" aria-label="Akun"></button></div>
   </header>
   <main id="main" tabindex="-1"></main>

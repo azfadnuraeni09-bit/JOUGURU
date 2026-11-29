@@ -154,7 +154,7 @@ async function route(){
  charts.forEach(c=>c.destroy());charts=[];
  const[k,arg]=decodeURIComponent(location.hash.slice(1)||'home').split('/');
  const{nb}=await hitung().catch(()=>({nb:{}}));const bn=$('#bell em');if(bn){bn.hidden=!nb.notifikasi;bn.textContent=nb.notifikasi||''}
- drawNav(k,nb);
+ drawNav(k,nb);$('.top').classList.toggle('full',k=='home');
  document.title=(J[k]?J[k].t:TT[k]||'Dashboard')+' · JOUGURU';
  $('#main').innerHTML='<div class="card empty" style="margin-top:18px">Memuat…</div>';
  const V={home:viewHome,pelaporan:viewLapor,pegawai:viewPegawai,agenda:viewAgenda,bantuan:viewBantuan,pengaturan:viewAtur,download:viewDownload,notifikasi:viewNotif,informasi:viewInfo,usulan:viewUsulan};
@@ -173,7 +173,6 @@ async function viewHome(){
  const qn=k=>J[k]?n(us,u=>u.jenis==J[k].n&&(isA()?['Diajukan','Diverifikasi','Diproses'].includes(u.status):aktif(u))):0;
  const td0=ymd(new Date()),agn=ag.filter(a=>a.tanggal>=td0).sort((a,b)=>a.tanggal<b.tanggal?-1:1).slice(0,3),inf=[...pn].sort((a,b)=>(b.tanggal||'')>(a.tanggal||'')?1:-1).slice(0,3);
  $('#main').innerHTML=`<div class=dash><div>
-<figure class=bnr><img src="img/banner.webp" width=1672 height=941 alt="JOUGURU – Ternate Cerdas, Guru Sejahtera, Maluku Utara Bangkit. Cabang Dinas Pendidikan Kota Ternate, Dinas Pendidikan dan Kebudayaan Provinsi Maluku Utara"></figure>
  <div class=kpis>${K.map(([l,v,s,i,c,go])=>`<a class=kp href="#${go}" style="text-decoration:none;color:inherit"><span class=ki style="background:${c};color:${c}"><span style="color:#fff">${ic(i)}</span></span><span><b>${l}</b><strong>${NF(v)}</strong><small>${s}</small></span></a>`).join('')}</div>
  <section class=kgb aria-label="KGB"><span class=ring>${ic('kgb')}</span><div><h2>KGB</h2><h3>(Kenaikan Gaji Berkala)</h3><p>${esc(J.kgb.d)}</p><button class=go id=gokgb>${isA()?'Lihat Usulan KGB':'Ajukan KGB Sekarang'} ${ic('chev')}</button></div><ul><li>${ic('check')}Persyaratan Lengkap</li><li>${ic('check')}Proses Mudah &amp; Transparan</li><li>${ic('check')}Pantau Status Pengajuan</li></ul></section>
  <section class="card qa"><div class=ch><h3><span style="color:#f59e0b">⚡</span>Quick Akses</h3></div><div class=qgrid>${QA.map(([k,l,i,c])=>{const q=qn(k);return`<button class=qt style="background:${c}" data-go="${k}">${q?`<em>${q}</em>`:''}${ic(i)}<span>${l}</span></button>`}).join('')}</div></section>
